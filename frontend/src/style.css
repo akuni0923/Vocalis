@@ -675,3 +675,146 @@ progress::-webkit-progress-value {
     margin: 12px 21px 14px;
   }
 }
+:focus-visible {
+  outline: 2px solid #8fb3ff;
+  outline-offset: 3px;
+}
+header {
+  gap: clamp(24px, 4vw, 62px);
+}
+nav {
+  display: flex;
+  align-self: stretch;
+  gap: 24px;
+}
+nav button {
+  height: 100%;
+  width: auto;
+  gap: 8px;
+  padding: 0 5px;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  white-space: nowrap;
+}
+nav button[aria-pressed="true"] {
+  color: #94b6ff;
+  border-color: #6494ff;
+}
+.health {
+  margin-left: auto;
+  gap: 16px;
+}
+.health b {
+  color: #bec9dc;
+  font-weight: 500;
+  border-left: 1px solid #354052;
+  padding-left: 14px;
+}
+.wide {
+  grid-template-columns: 1fr;
+  max-width: 1120px;
+}
+.runtime {
+  margin-bottom: 20px;
+  border-block: 1px solid #394356;
+  padding: 18px 0;
+}
+.runtime h2 {
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.runtime div {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  color: #b4c0d2;
+  margin-top: 9px;
+  font-size: 13px;
+}
+.runtime strong {
+  text-align: right;
+}
+.overlay > div {
+  max-height: 94svh;
+  overflow: auto;
+}
+.overlay h2 + p {
+  margin-top: 14px;
+}
+@media (max-width: 1120px) {
+  .health .model {
+    display: none;
+  }
+  header {
+    gap: 24px;
+  }
+  nav {
+    gap: 14px;
+  }
+  .health {
+    gap: 10px;
+  }
+}
+@media (max-width: 930px) {
+  .health b {
+    display: none;
+  }
+  header {
+    padding: 0 3%;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 12px 4% 0;
+    gap: 8px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    gap: 0;
+  }
+  nav button {
+    flex: 1;
+    height: 43px;
+    padding: 0 3px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .health {
+    gap: 7px;
+  }
+  .health button {
+    width: 31px;
+    height: 31px;
+  }
+  .health span {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .studio {
+    height: clamp(330px, 46svh, 460px);
+  }
+  .actions button {
+    flex-shrink: 1;
+  }
+}
+@media (max-width: 365px) {
+  .brand {
+    font-size: 17px;
+  }
+  .brand svg {
+    width: 24px;
+  }
+  .health {
+    gap: 5px;
+  }
+  .actions {
+    gap: 5px;
+  }
+}

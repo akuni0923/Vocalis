@@ -1,9 +1,14 @@
+import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-base = "http://127.0.0.1:8000"
-out = Path("artifacts/screenshots")
+base = (
+    "http://127.0.0.1:8002"
+    if os.getenv("VOCALIS_PREVIEW") == "1"
+    else "http://127.0.0.1:8000"
+)
+out = Path("artifacts/phase2/screenshots")
 
 
 def watch(page):

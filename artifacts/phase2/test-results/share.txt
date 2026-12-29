@@ -1,0 +1,5 @@
+HTTPS OK
+Invalid key blocked
+WSS authenticated
+서울 answer and browser audio playback completed
+Archive visible, experiment UI unavailable externally

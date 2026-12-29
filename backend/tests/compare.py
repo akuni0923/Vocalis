@@ -49,7 +49,7 @@ async def compare():
             answer = r.json()["message"]["content"]
         history.append({"role": "assistant", "content": answer})
         print(answer, time.perf_counter() - t)
-    Path("artifacts/benchmarks/comparison.json").write_text(
+    Path(f"artifacts/phase2/benchmarks/comparison-{time.time_ns()}.json").write_text(
         json.dumps(history, ensure_ascii=False, indent=2), encoding="utf8"
     )
 

@@ -1,5 +1,7 @@
 import io
 import json
+import os
+import platform
 import threading
 import time
 from pathlib import Path
@@ -9,20 +11,15 @@ from faster_whisper.audio import decode_audio
 from websockets.sync.client import connect
 
 from backend.services import metrics, tts
+from backend.services.benchmark import QUESTIONS as questions
 
-questions = [
-    "대한민국의 수도는 어디인가요?",
-    "그 도시의 유명한 강은 무엇인가요?",
-    "What is the capital of France?",
-    "What river runs through that city?",
-    "일 더하기 이는 얼마인가요?",
-]
+PORT = 8002 if os.getenv("VOCALIS_PREVIEW") == "1" else 8000
 
 
 def socket():
     return connect(
-        "ws://127.0.0.1:8000/ws",
-        origin="http://127.0.0.1:8000",
+        f"ws://127.0.0.1:{PORT}/ws",
+        origin=f"http://127.0.0.1:{PORT}",
         max_size=16000000,
         proxy=None,
     )
@@ -83,8 +80,13 @@ def request(ws, data):
 
 if __name__ == "__main__":
     rows = []
+    Path(".tools").mkdir(exist_ok=True)
+    out = Path("artifacts/phase2/benchmarks")
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / f"{platform.system()}-{time.time_ns()}.json"
     with socket() as ws:
-        print(ws.recv())
+        ready = json.loads(ws.recv())
+        print(ready)
         for i, q in enumerate(questions):
             lang = "en" if q.isascii() else "ko"
             wav = tts.render(q, lang, "F2")
@@ -101,8 +103,11 @@ if __name__ == "__main__":
             row = turn(ws, raw)
             print(row, flush=True)
             rows.append(row)
-            Path("artifacts/benchmarks/voice.json").write_text(
-                json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf8"
+            target.write_text(
+                json.dumps(
+                    {"server": ready, "rows": rows}, ensure_ascii=False, indent=2
+                ),
+                encoding="utf8",
             )
         ws.send('{"type":"reset"}')
         while json.loads(ws.recv())["type"] != "reset":

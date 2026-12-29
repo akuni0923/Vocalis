@@ -1,0 +1,8 @@
+blocked https://example.org
+blocked http://127.0.0.1:8000
+blocked https://test.trycloudflare.com
+blocked http://127.0.0.1:8000
+auth OK
+invalid/silent OK
+STT, Ollama, TTS failures / duplicate / reset OK
+paths OK

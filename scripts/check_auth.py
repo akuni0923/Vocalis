@@ -10,7 +10,9 @@ host = "self-test.trycloudflare.com"
 def dial():
     import socket
 
-    sock = socket.create_connection(("127.0.0.1", 8000), timeout=5)
+    sock = socket.create_connection(
+        ("127.0.0.1", int(os.getenv("VOCALIS_CHECK_PORT", "8000"))), timeout=5
+    )
     return connect(
         "ws://" + host + "/ws", origin="https://" + host, sock=sock, proxy=None
     )

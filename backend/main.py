@@ -4,25 +4,50 @@ import logging
 import os
 import re
 import secrets
+from contextlib import aclosing
 from time import perf_counter as clock
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
-from .services import llm, metrics, stt, tts, vad
+from .services import benchmark, llm, metrics, policy, runtime, stt, tts, vad
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 gate = aio.Lock()
 clients = set()
 token = os.getenv("VOCALIS_TOKEN", "")
-local = {"localhost:8000", "127.0.0.1:8000"}
+port = 8002 if os.getenv("VOCALIS_PREVIEW") == "1" else 8000
+local = {f"localhost:{port}", f"127.0.0.1:{port}"}
 
 
 def ms(start):
     return round((clock() - start) * 1000, 1)
 
 
-async def process(ws, history, data, opts):
+async def native(fn, *args):
+    # asyncio cancellation cannot interrupt native model calls. Keep the gate
+    # until they return, but discard their result and never schedule the next.
+    task = aio.create_task(aio.to_thread(fn, *args))
+    try:
+        return await aio.shield(task)
+    except aio.CancelledError:
+        await aio.gather(task, return_exceptions=True)
+        raise
+
+
+class Channel:
+    def __init__(self, ws, turn):
+        self.ws, self.turn = ws, turn
+
+    async def send_json(self, event):
+        await self.ws.send_json(dict(event, turn=self.turn) if self.turn else event)
+
+    async def send_bytes(self, wav):
+        payload = self.turn.to_bytes(4, "big") + wav if self.turn else wav
+        await self.ws.send_bytes(payload)
+
+
+async def process(ws, history, data, opts, *, beam=3, limit=140):
     send = ws.send_json
     start = clock()
     stage = "vad" if data is not None else "llm"
@@ -51,7 +76,7 @@ async def process(ws, history, data, opts):
             if not 6400 <= len(data) <= 960000 or len(data) % 2:
                 raise ValueError
             tick = await begin("vad")
-            x = await aio.to_thread(vad.speech, data)
+            x = await native(vad.speech, data)
             if x is None:
                 await send(
                     {
@@ -64,9 +89,9 @@ async def process(ws, history, data, opts):
             await finish("vad", ms(tick))
             tick = await begin("stt")
             cold = not stt.model.cache_info().currsize
-            await aio.to_thread(stt.model)
+            await native(stt.model)
             model_load = ms(tick) if cold else None
-            question, lang = await aio.to_thread(stt.recognize, x, lang)
+            question, lang = await native(stt.recognize, x, lang, beam)
             if not question:
                 raise RuntimeError
             await finish("stt", ms(tick), modelLoad=model_load)
@@ -76,7 +101,10 @@ async def process(ws, history, data, opts):
                 raise ValueError
         await send({"type": "question", "text": question})
         context = history[-8:] + [{"role": "user", "content": question}]
-        tick = await begin("llm")
+        lang = policy.language(question, lang)
+        reply = policy.local_reply(question, lang)
+        if not reply:
+            tick = await begin("llm")
         answer = ""
         pending = ""
         queue = aio.Queue()
@@ -90,9 +118,9 @@ async def process(ws, history, data, opts):
                     await begin("tts")
                 t = clock()
                 if not tts.engine.cache_info().currsize:
-                    await aio.to_thread(tts.engine)
+                    await native(tts.engine)
                     info["ttsLoad"] = ms(t)
-                wav = await aio.to_thread(tts.render, sentence, lang, voice, speed)
+                wav = await native(tts.render, sentence, lang, voice, speed)
                 duration += ms(t)
                 if not count:
                     info["firstAudio"] = ms(start)
@@ -102,16 +130,32 @@ async def process(ws, history, data, opts):
 
         worker = aio.create_task(speak())
         try:
-            async for chunk, item in llm.stream(context, lang):
-                if chunk:
-                    if not answer:
-                        info["ttft"] = ms(tick)
-                    answer += chunk
-                    pending += chunk
-                    await send({"type": "delta", "text": chunk})
-                    if len(pending) > 6 and re.search(r"[.!?。！？]\s*$", pending):
-                        queue.put_nowait(pending.strip())
-                        pending = ""
+            item = {}
+            if reply:
+                info["policy"] = True
+                answer = pending = reply
+                await send({"type": "delta", "text": reply})
+            else:
+                stream = (
+                    llm.stream(context, lang)
+                    if limit == 140
+                    else llm.stream(context, lang, limit)
+                )
+                async with aclosing(stream):
+                    async for chunk, item in stream:
+                        if chunk:
+                            if not answer and chunk.strip():
+                                info["ttft"] = ms(tick)
+                            if not answer:
+                                chunk = chunk.lstrip()
+                            answer += chunk
+                            pending += chunk
+                            await send({"type": "delta", "text": chunk})
+                            if len(pending) > 6 and re.search(
+                                r"[.!?。！？]\s*$", pending
+                            ):
+                                queue.put_nowait(pending.strip())
+                                pending = ""
             if not answer.strip():
                 raise RuntimeError
             if pending.strip():
@@ -124,9 +168,10 @@ async def process(ws, history, data, opts):
                 if "load_duration" in item
                 else None
             )
-            await finish("llm", ms(tick), **info)
+            if not reply:
+                await finish("llm", ms(tick), **info)
             stage = "tts"
-            await worker
+            await aio.shield(worker)
         finally:
             if not worker.done():
                 worker.cancel()
@@ -149,7 +194,14 @@ async def monitor(ws):
     while True:
         await ws.send_json(dict(type="gpu", **metrics.sample()))
         if clock() - tick >= 15:
-            await ws.send_json({"type": "model", "available": await llm.ready()})
+            state = await runtime.snapshot()
+            await ws.send_json(
+                {
+                    "type": "model",
+                    "available": llm.MODEL in (state["tags"] or []),
+                    "runtime": state,
+                }
+            )
             tick = clock()
         await aio.sleep(1)
 
@@ -178,6 +230,8 @@ async def socket(ws: WebSocket):
     history = []
     job = watch = None
     opts = {}
+    turn = None
+    next_run = 0
     try:
         await ws.accept()
         if token:
@@ -186,10 +240,13 @@ async def socket(ws: WebSocket):
                 (await aio.wait_for(ws.receive_text(), 20)).encode(), token.encode()
             ):
                 return await ws.close(4403)
+        state = await runtime.snapshot()
         await ws.send_json(
             {
                 "type": "ready",
-                "model": await llm.ready(),
+                "model": llm.MODEL in (state["tags"] or []),
+                "runtime": state,
+                "experiments": not bool(token),
                 "name": llm.MODEL,
                 "stt": stt.MODEL,
             }
@@ -211,8 +268,20 @@ async def socket(ws: WebSocket):
                 if obj.get("type") == "ping":
                     await ws.send_json({"type": "pong"})
                     continue
+                if obj.get("type") == "cancel":
+                    if turn and obj.get("turn") == turn:
+                        if job and not job.done():
+                            job.cancel()
+                            await aio.gather(job, return_exceptions=True)
+                        await ws.send_json({"type": "cancelled", "turn": turn})
+                    continue
                 if job and not job.done():
                     await ws.send_json({"type": "busy"})
+                    continue
+                if obj.get("type") == "archive":
+                    await ws.send_json(
+                        {"type": "archive", "sources": benchmark.archive()}
+                    )
                     continue
                 if obj.get("type") == "reset":
                     history.clear()
@@ -221,9 +290,26 @@ async def socket(ws: WebSocket):
                 if obj.get("type") == "options":
                     opts = obj
                     continue
-                if data is None and (
+                config = None
+                if obj.get("type") == "experiment":
+                    if token or clock() < next_run:
+                        await ws.send_json(
+                            {
+                                "type": "error",
+                                "message": "로컬 전용 실험입니다. 실행 간격은 최소 10초입니다.",
+                            }
+                        )
+                        continue
+                    config = benchmark.validate(obj.get("config"))
+                elif data is None and (
                     not isinstance(obj.get("text"), str)
                     or not 1 <= len(obj["text"].strip()) <= 500
+                ):
+                    raise ValueError
+                settings = dict(opts, **obj)
+                turn = settings.get("turn")
+                if turn is not None and (
+                    type(turn) is not int or not 1 <= turn < 2**32
                 ):
                     raise ValueError
                 if gate.locked():
@@ -231,12 +317,30 @@ async def socket(ws: WebSocket):
                         {"type": "error", "message": "다른 요청을 처리 중입니다."}
                     )
                     continue
+                if config:
+                    next_run = clock() + 10
 
-                async def run(payload, settings):
+                async def run(channel, payload, params, experiment):
                     async with gate:
-                        await process(ws, history, payload, settings)
+                        if experiment:
+                            try:
+                                await benchmark.experiment(
+                                    channel, experiment, process, native
+                                )
+                            except Exception as exc:  # noqa: BLE001 - isolate native inference errors
+                                logging.getLogger(__name__).warning(
+                                    "Experiment %s", type(exc).__name__
+                                )
+                                await channel.send_json(
+                                    {
+                                        "type": "error",
+                                        "message": "모델 파일과 실행 환경을 확인하세요.",
+                                    }
+                                )
+                        else:
+                            await process(channel, history, payload, params)
 
-                job = aio.create_task(run(data, dict(opts, **obj)))
+                job = aio.create_task(run(Channel(ws, turn), data, settings, config))
                 await aio.sleep(0)
             except (ValueError, TypeError):
                 await ws.send_json({"type": "error", "message": "잘못된 입력입니다."})
@@ -246,8 +350,13 @@ async def socket(ws: WebSocket):
         clients.discard(ws)
         if watch:
             watch.cancel()
+        if job and not job.done():
+            job.cancel()
         if job:
             await aio.gather(job, return_exceptions=True)
 
 
-app.mount("/", StaticFiles(directory="frontend/dist", html=True))
+build = ".tools/studio/dist" if os.getenv("VOCALIS_STUDIO") == "1" else "frontend/dist"
+if port == 8002:
+    build = ".tools/preview/dist"
+app.mount("/", StaticFiles(directory=build, html=True))

@@ -1,0 +1,4 @@
+policy and token boundary OK
+archive, CER/WER and experiment bounds OK
+remote experiment rejected
+stream closed, in-flight render drained, queued render skipped, history unchanged

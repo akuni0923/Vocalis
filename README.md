@@ -1,98 +1,163 @@
-# Vocalis
+# Vocalis · Local Voice AI Studio
 
-**[Mac 설치 및 실행 안내](docs/mac.md)** · Mac에서 처음 실행할 때는 준비 도구를 설치한 후 `sh scripts/mac.sh setup`을 사용한다. 아래 CUDA 구성과 실측값은 Windows 전용이다.
+**한국어와 영어로 대화하고, 음성 인식부터 첫 오디오까지 어디에 시간이 걸렸는지 확인하세요.**
 
-RTX A4000에서 한국어와 영어 질문을 로컬로 처리하는 음성 대화 웹앱이다. 모델별 지연, 첫 토큰, 첫 음성, 브라우저 재생 시작, 실제 GPU 지표를 대화 옆에 표시한다.
+Whisper, Qwen3, Supertonic 3가 사용자 장비에서 실행됩니다. 유료 AI API 키가 필요 없습니다.
 
-![음성 재생 화면](artifacts/screenshots/speaking.png)
+[빠른 시작](#빠른-시작) · [사용법](#사용법) · [벤치마크](#벤치마크) · [개발과 검증](#개발과-검증) · [문서](#문서)
 
-## 현재 워크스테이션
+![Vocalis에서 답변을 재생하며 단계별 추론 시간을 확인하는 화면](artifacts/phase2/screenshots/shared-voice.png)
 
-서버가 실행 중이면 [Vocalis 열기](http://127.0.0.1:8000). 중단된 경우 프로젝트 루트의 PowerShell에서 아래 명령을 실행한 뒤 같은 주소를 연다.
+| 모드 | 할 수 있는 일 |
+| --- | --- |
+| **Voice Studio** | 음성·텍스트로 질문하고 답변을 들으며 전사, 첫 토큰, 합성, 재생 시작 시간을 확인합니다. |
+| **Benchmark Lab** | 저장된 모델 조합의 처리 시간과 전사 오류를 비교합니다. 로컬에서는 같은 합성 음성으로 Whisper 설정을 바꿔 실험할 수 있습니다. |
 
-~~~powershell
+## 빠른 시작
+
+터미널에서 저장소를 내려받습니다. 이미 프로젝트가 있다면 해당 폴더에서 바로 시작하세요.
+
+```sh
+git clone https://github.com/akuni0923/Vocalis.git
+cd Vocalis
+```
+
+| 환경 | 음성 인식 | 답변 생성 | 음성 합성 |
+| --- | --- | --- | --- |
+| Windows · NVIDIA CUDA | large-v3-turbo · int8_float16 | Qwen3 8B | Supertonic 3 · CPU |
+| macOS · Apple Silicon | small · CPU int8 | Qwen3 4B Instruct | Supertonic 3 · CPU |
+
+### macOS
+
+[Ollama](https://ollama.com/download/mac), [Node.js 24와 npm](https://nodejs.org/en/download), [uv](https://docs.astral.sh/uv/getting-started/installation/)를 준비하고 Ollama를 한 번 실행하세요. [Mac 설치 안내](docs/mac.md)
+
+```sh
+sh scripts/mac.sh setup    # 처음 설치하고 실행
+```
+
+다음부터는 `sh scripts/mac.sh`로 실행합니다. 기존 설치에서 소스를 업데이트했다면 서버를 다시 시작하기 전에 `npm --prefix frontend run build`로 화면을 빌드하세요.
+
+### Windows
+
+Windows x64, PowerShell 7, NVIDIA 드라이버, curl.exe, tar.exe가 필요합니다. [RTX A4000 검증 환경](docs/environment.md)
+
+```powershell
+.\scripts\setup.ps1    # 최초 1회
 .\scripts\start.ps1
-~~~
+```
 
-기존 서버가 실행 중이라면 중복으로 실행하지 않는다. 시작한 터미널에서 Ctrl+C로 웹 서버를 종료한다. 로컬 Ollama는 별도 프로세스이며 8B 모델은 마지막 요청 이후 30분 동안 메모리에 남을 수 있다. 이 프로젝트 전용 인스턴스에서 수동으로 모델을 내리려면 다음 명령을 사용한다.
-
-~~~powershell
-.\.tools\ollama\ollama.exe stop qwen3:8b
-~~~
-
-## 새 Windows 장비에 설치
-
-1. Windows x64, PowerShell 7, curl.exe, tar.exe, 최신 호환 NVIDIA 드라이버와 GPU를 준비한다. 검증한 환경은 [환경 기록](docs/environment.md)에서 확인한다. 모델과 압축 파일을 위한 여유 공간을 확보한다. 다른 GPU나 CPU 단독 구성은 미검증이다.
-2. 소스 ZIP을 쓰기 가능한 짧은 경로에 풀고 프로젝트 루트로 이동한다. 설치 단계에 GitHub Releases, PyPI, npm, Hugging Face와 Ollama 모델 레지스트리 연결이 필요하다. [모델 조건](docs/research.md)을 검토한다. API 키는 필요 없다.
-3. 아래를 순서대로 실행한다. 첫 설치는 수 GB 이상 내려받으므로 연결 속도에 따라 시간이 걸린다. PowerShell에서 스크립트 실행이 제한된 경우 기관 정책을 확인한다.
-
-~~~powershell
-.\scripts\setup.ps1
-.\scripts\start.ps1
-~~~
-
-setup은 .tools에 uv, Python 3.11, Ollama Windows ZIP, npm CLI, cloudflared를 두고 .venv에 의존성을 설치한다. 시스템 Node가 없으면 로컬 Node도 내려받는다. Node 24에서 확인했다. frontend/package-lock.json 기준 npm ci 후 tsc와 Vite 빌드를 수행한다. 모델은 models/turbo, models/tts, models/ollama에 둔다. 기존 11434 서비스가 응답하면 그 Ollama에 모델을 요청하므로 별도의 모델 저장 경로를 사용 중인 경우 해당 서비스 설정을 확인한다. 기존 모델을 삭제하지 않는다.
+**서버가 시작되면 Chrome에서 [127.0.0.1:8000](http://127.0.0.1:8000)을 여세요.** 첫 설치는 인터넷 연결과 수 GB의 여유 공간이 필요합니다. 종료는 터미널에서 Ctrl+C입니다. Ollama는 별도 프로세스로 실행됩니다.
 
 ## 사용법
 
-- 최신 Chrome에서 주소를 열고 한국어 또는 English를 선택한다. 상태등은 Qwen 모델이 Ollama에 설치되어 응답 가능한지 조회한 결과다. 모델을 GPU에 로드하는 시간은 첫 질문에 포함된다.
-- **대화 시작**을 누르고 마이크를 허용한다. 마이크 가까이에서 말한 다음 약 0.75초 쉬면 질문이 전송된다. 답변이 끝나면 자동으로 다시 듣는다. 이어폰 사용을 권장한다.
-- 왼쪽 마이크는 음소거, 오른쪽 사각형은 음성 출력 중단이다. 중단 후에도 서버 연산이 마무리될 수 있다. 대화 종료는 마이크를 해제한다. 초기화는 별도 회전 화살표로 한다.
-- 설정에서 F1/F2/M1/M2와 속도를 선택한다. 입력칸에서 Enter로 텍스트를 보내면 인식만 생략하고 음성으로 답한다. 내보내기는 시간과 발화자를 포함한 TXT다. 연결 종료 또는 초기화 시 앱의 세션 기록이 사라진다.
-- 기본 운용은 루프백 전용이다. 마이크는 localhost 또는 보안 컨텍스트가 필요하다. 프런트엔드 주소와 WebSocket 주소는 같은 출처에서 결정한다.
+### Voice Studio
 
-## 문제 확인
+1. 한국어 또는 English를 선택하고 **대화 시작**을 누릅니다. 마이크가 없으면 입력창에서 Enter로 전송합니다.
+2. “대한민국의 수도는 어디인가요?”라고 말하고 약 0.75초 쉽니다. 답변을 들은 뒤 “그 도시의 유명한 강은 무엇인가요?”라고 이어서 물어보세요.
+3. 오른쪽 정지 버튼으로 응답을 중단합니다. 설정에서 화자 4종과 재생할 음성의 합성 속도를 선택할 수 있습니다.
+4. 필요한 기록은 **TXT로 내보내기**를 사용하세요. 문맥은 최근 4개 문답까지 유지하며 초기화하거나 다시 연결하면 사라집니다.
 
-|증상|확인할 사항|
-|---|---|
-|연결 중에서 멈춤|서버 창과 8000번 포트, 접속 주소가 127.0.0.1 또는 localhost인지 확인|
-|Qwen 확인 필요|.tools/ollama/ollama.exe list에서 qwen3:8b 확인. Ollama 서버 11434 응답과 설치 로그 확인|
-|음성 인식 실패|nvidia-smi, models/turbo/model.bin, .tools/ollama/lib/ollama/cuda_v12/cublas64_12.dll 확인. 시스템 CUDA를 덮어쓰지 않는다|
-|소리가 안 남|탭 음소거, 출력 장치, 마이크 권한과 models/tts/voice_styles 확인. 브라우저에서 대화 시작을 직접 클릭|
-|첫 요청이 느림|예열용 음성 질문 한 번 후 측정. 사용 중인 GPU 프로그램과 가용 VRAM 확인|
-|GPU 수치 N/A|NVML 접근과 드라이버 상태 확인. 서비스는 알 수 없는 값을 채워 넣지 않는다|
+> 실시간 검색과 시계 조회 기능은 없습니다. 모델이 지명이나 사실을 잘못 답할 수 있습니다. 재생 중에는 마이크 입력을 처리하지 않습니다.
 
-## 개발과 테스트
+### Benchmark Lab
 
-소스 변경 뒤에는 아래처럼 다시 빌드하고 서버를 재시작한다. Node가 로컬 설치된 경우 해당 node.exe를 사용한다.
+**저장된 결과**에서 A와 B에 서로 다른 파일을 선택합니다. 첫 요청과 후속 요청을 나눠 보고, 질문별 행을 열어 전사와 답변을 비교하세요. 예를 들어 다섯 번째 문항에서는 한국어 숫자를 각 모델이 어떻게 인식했는지 볼 수 있습니다.
 
-~~~powershell
-Push-Location frontend
-node node_modules/typescript/bin/tsc
-node node_modules/vite/bin/vite.js build
-Pop-Location
-.\.venv\Scripts\python.exe -m backend.tests.errors
-~~~
+**로컬 실험**에서는 언어별 합성 질문, 반복 횟수, 최대 출력 토큰, Whisper beam size를 지정합니다. 프로필은 서버 시작 시 고정됩니다. 외부 접속에서는 저장된 결과만 열람할 수 있습니다.
 
-다음 두 명령에는 실행 중인 로컬 서버가 필요하다. 벤치마크는 합성 질문 WAV와 결과 JSON을 새로 쓴다. 기존 측정 파일을 보존하려면 사본을 만든다. Cold 조건을 재현하려면 서버 재시작과 8B 언로드 후 다른 요청 전에 실행한다. Chrome 검사는 설치된 Chrome과 앞서 생성한 WAV를 사용하며 캡처를 갱신한다.
+![Windows에서 저장한 서로 다른 모델 구성의 비교 화면](artifacts/phase2/screenshots/lab.png)
 
-~~~powershell
-.\.venv\Scripts\python.exe -m backend.tests.bench
-.\.venv\Scripts\python.exe -m backend.tests.browser
-.\scripts\test-tls.ps1
-~~~
+## 벤치마크
 
-마지막 검사는 8443에서 별도 로컬 서버를 시작한다. 임시 키는 검사 후 삭제하고 시스템 인증서 저장소는 건드리지 않는다. 비교 실험인 backend.tests.compare는 별도 모델 비교용이며 표준 검증에는 필요 없다.
+**기존 Windows RTX A4000 측정** · large-v3-turbo + Qwen3 8B + Supertonic 3 · F2 합성 질문 5개
 
-## Cloudflare Quick Tunnel
+| 지표 | 측정값 | 범위 |
+| --- | ---: | --- |
+| Cold Start 서버 처리 | **11.661초** | 첫 1회, 모델 로드 포함 |
+| Warm Start 서버 처리 | **평균 0.768초** | 후속 4회, 최단 0.675초 |
+| STT / LLM / TTS | 193.65 / 236.30 / 342.78 ms | 후속 4회 평균 |
+| 전체 GPU 사용 메모리 | 최대 7.31 GiB | 약 100 ms 간격의 관측값 |
+| 음성 응답 수신 | 5 / 5 | 합성 질문에 대한 WAV 수신 |
 
-**현재 학교망에서는 ePrism이 발급 요청을 차단했다. 공개 URL이 없다.** 네트워크 관리자가 정책상 접속을 허용하고 별도 공개 승인을 받은 환경에서만 다음 절차를 사용한다. 차단을 우회하지 않는다.
+녹음, 무음 감지, 스피커 재생은 서버 시간에서 제외합니다. 생성과 합성 구간은 겹칠 수 있습니다. macOS나 외부망에서 같은 속도를 보장하지 않습니다.
 
-1. 로컬 음성 대화와 모델 연결을 확인하고 8000번 로컬 웹 서버를 종료한다. Ollama만 실행 상태로 둔다.
-2. 아래 명령으로 임시 인증 모드를 시작한다. 실행마다 256비트 무작위 키를 새로 만들며 잘못된 키와 올바른 키를 루프백에서 검사한 뒤 터널을 시작한다.
+[원본 JSON](artifacts/benchmarks/voice.json) · [문항별 측정표](docs/test-results.md) · [비교 기준과 한계](docs/phase2/benchmark-methodology.md)
 
-~~~powershell
-.\scripts\tunnel.ps1 -Approved
-~~~
+이번 Mac 시험에서는 합성 음성 5개 모두 WAV가 돌아왔지만, 서울의 강과 산술 문항은 오답이었습니다. [Mac 측정값과 실패 사례](docs/phase2/test-results.md)
 
-3. 콘솔의 임시 HTTPS 주소를 허용된 대상에게만 제공하고 접속 키는 별도로 전달한다. 키를 URL이나 Git에 넣지 않는다. 20초 이내 키를 입력한 뒤 마이크를 허용한다. 웹 화면 자체는 공개되며 GPU 정보와 대화 기능은 인증 후 열린다. 음성과 텍스트는 Cloudflare를 경유한다.
-4. 테스트 종료 시 Ctrl+C로 닫고 터널 프로세스와 주소가 종료됐는지 확인한다. 로컬 사용은 start.ps1로 복귀한다. Ollama나 다른 포트를 노출하지 않는다. Quick Tunnel은 시험용이며 SSE를 사용하지 않는다. 운영용 접근 통제와 감사 체계는 별도 설계가 필요하다.
+## 작동 방식
 
-## 자료
+```text
+마이크 → AudioWorklet → Silero VAD → faster-whisper ┐
+텍스트 입력 ────────────────────────────────────────┤
+                                                   ↓
+브라우저 재생 ← 문장별 WAV ← Supertonic 3 ← Ollama · Qwen3
+```
 
-- [최종 보고 및 발표 가이드](docs/final-report.md)
-- [기술 결정](docs/tech-decisions.md) · [공식 자료](docs/research.md) · [아키텍처](docs/architecture.md)
-- [테스트 및 실제 성능표](docs/test-results.md) · [원본 JSON](artifacts/benchmarks/voice.json)
-- [초기 화면](artifacts/screenshots/desktop.png) · [모바일](artifacts/screenshots/mobile-turn.png) · [노트북](artifacts/screenshots/laptop.png)
+React와 TypeScript로 만든 화면이 FastAPI와 WebSocket으로 통신합니다. 브라우저가 발화 구간을 모으고 서버가 음성 여부를 확인합니다. 문장이 완성되면 다음 문장을 생성하는 동안 먼저 합성할 수 있습니다.
 
-가중치·실행 도구·가상 환경·캐시·키는 전달용 소스에서 제외한다. Pretendard Variable은 [OFL 1.1](frontend/public/pretendard-license.txt)로 로컬 번들한다.
+## 개발과 검증
+
+<details>
+<summary><strong>프런트엔드 빌드와 테스트</strong></summary>
+
+프로젝트 루트에서 실행합니다. Windows에서는 `.venv/bin/python`을 `.venv/Scripts/python.exe`로 바꾸세요.
+
+```sh
+npm --prefix frontend run build
+.venv/bin/python -m backend.tests.errors
+```
+
+다음 검사는 실행 중인 로컬 서버가 필요합니다. 브라우저 검사는 Chrome과 Python Playwright가 필요하며 앞 단계에서 합성한 WAV를 사용합니다. Mac에서는 필요할 때 `uv pip install --python .venv/bin/python playwright`로 테스트 도구를 설치하세요.
+
+```sh
+.venv/bin/python -m backend.tests.bench
+.venv/bin/python -m backend.tests.browser
+```
+
+측정 결과는 [Phase 2 산출물](artifacts/phase2/)에 기록됩니다. 기존 Windows JSON은 유지합니다.
+
+</details>
+
+<details>
+<summary><strong>연결, 모델, 오디오 문제 해결</strong></summary>
+
+| 증상 | 확인할 항목 |
+| --- | --- |
+| 서버 연결 중 | 서버 터미널, 포트 8000, localhost 또는 127.0.0.1 사용 여부 |
+| Qwen 확인 필요 | `ollama list`의 정확한 모델 태그와 로컬 11434 서비스 |
+| Windows STT 오류 | `nvidia-smi`, `models/turbo/model.bin`, Ollama의 cuda_v12 DLL |
+| 마이크·출력 문제 | 브라우저 권한, 보안 컨텍스트, 탭 음소거, 출력 장치와 화자 파일 |
+| GPU 값 N/A | NVML 접근 여부. Mac에서는 정상적인 표시입니다. |
+
+</details>
+
+<details>
+<summary><strong>승인된 환경에서 임시 외부 시연</strong></summary>
+
+기본 실행은 로컬 전용입니다. 소유자와 네트워크 관리자의 승인을 받은 환경에서만 사용하세요. 과거 학교망에서 ePrism이 터널 발급을 차단한 기록이 있습니다. 제한을 우회하지 마세요.
+
+- Windows에서는 로컬 웹 서버를 종료하고 Ollama를 유지한 뒤 `.\scripts\tunnel.ps1 -Approved`를 실행합니다.
+- Mac에서는 Apple Silicon용 cloudflared를 PATH 또는 `.tools/cloudflared`에 준비하고 아래 명령을 실행합니다.
+
+```sh
+npm --prefix frontend run build -- --outDir ../.tools/studio/dist
+.venv/bin/python scripts/share_mac.py --approved
+```
+
+Mac의 임시 주소와 키는 각각 `.tools/share/address.txt`, `.tools/share/access-key.txt`에 생성됩니다. **주소와 키를 따로 전달하고 키는 저장소에 올리지 마세요.** 접속자는 20초 안에 키를 입력합니다. 정적 화면은 공개되며 인증 후 대화와 지표가 열립니다. 음성과 텍스트는 Cloudflare를 경유합니다. Ollama 포트는 공개하지 마세요.
+
+종료는 Ctrl+C 또는 Mac에서 `.venv/bin/python scripts/share_mac.py --stop`입니다. [Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)은 개발·시연용이며 종료하면 주소가 만료됩니다.
+
+</details>
+
+## 문서
+
+| 궁금한 점 | 바로가기 |
+| --- | --- |
+| 왜 이 기술을 선택했나요? | [기술 결정](docs/tech-decisions.md) · [모델과 라이선스](docs/research.md) |
+| 데이터와 이벤트는 어떻게 흐르나요? | [기존 아키텍처](docs/architecture.md) · [Phase 2 변경점](docs/phase2/architecture.md) |
+| 무엇을 직접 검증했나요? | [기존 Windows 결과](docs/test-results.md) · [Phase 2 검증](docs/phase2/test-results.md) |
+| 시연은 어떻게 하나요? | [Phase 2 보고서](docs/phase2/final-report.md) |
+
+가중치, 실행 도구, 가상 환경, 인증 키는 저장소에서 제외합니다. [Pretendard Variable · OFL 1.1](frontend/public/pretendard-license.txt)

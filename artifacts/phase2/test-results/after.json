@@ -1,0 +1,139 @@
+{
+  "ready": {
+    "type": "ready",
+    "model": true,
+    "runtime": {
+      "os": "macOS",
+      "device": "CPU",
+      "compute": "int8",
+      "stt": "small",
+      "llm": "qwen3:4b-instruct",
+      "tts": "Supertonic 3 · CPU",
+      "files": {
+        "small": true,
+        "turbo": false
+      },
+      "synthesis": true,
+      "tags": [
+        "qwen3:4b-instruct"
+      ],
+      "sttLoaded": false,
+      "ttsLoaded": false
+    },
+    "experiments": true,
+    "name": "qwen3:4b-instruct",
+    "stt": "small"
+  },
+  "rows": [
+    {
+      "answer": "실시간 정보에 접근할 수 없어 지금은 확인해 드릴 수 없어요.",
+      "gpu": [],
+      "used": [],
+      "audio": 430124,
+      "text": "오늘 서울 날씨 어때?",
+      "receive": 1981.1,
+      "tts": 1953.5,
+      "type": "done",
+      "total": 1979.4,
+      "policy": true,
+      "load": null,
+      "ttsLoad": 618.4,
+      "firstAudio": 1955.6,
+      "samples100ms": []
+    },
+    {
+      "answer": "실시간 정보에 접근할 수 없어 지금은 확인해 드릴 수 없어요.",
+      "gpu": [],
+      "used": [],
+      "audio": 430124,
+      "text": "지금 미국 대통령은 누구야?",
+      "receive": 1270.9,
+      "tts": 1250.6,
+      "type": "done",
+      "total": 1269.1,
+      "policy": true,
+      "load": null,
+      "firstAudio": 1250.9,
+      "samples100ms": []
+    },
+    {
+      "answer": "실시간 정보에 접근할 수 없어 지금은 확인해 드릴 수 없어요.",
+      "gpu": [],
+      "used": [],
+      "audio": 430124,
+      "text": "지금 몇 시야?",
+      "receive": 1271.9,
+      "tts": 1252.2,
+      "type": "done",
+      "total": 1270.2,
+      "policy": true,
+      "load": null,
+      "firstAudio": 1252.4,
+      "samples100ms": []
+    },
+    {
+      "answer": "대한민국의 수도는 서울입니다.",
+      "gpu": [],
+      "used": [],
+      "audio": 233516,
+      "text": "대한민국 수도는 어디야?",
+      "llm": 1273.8,
+      "receive": 3980.9,
+      "tts": 2745.1,
+      "type": "done",
+      "total": 3979.7,
+      "ttft": 832.2,
+      "tps": 24.9,
+      "load": 21.8,
+      "firstAudio": 3969.4,
+      "samples100ms": []
+    },
+    {
+      "answer": "서울의 유명한 강은 강남강입니다.",
+      "gpu": [],
+      "used": [],
+      "audio": 270380,
+      "text": "방금 이야기한 도시의 유명한 강은 무엇이야?",
+      "llm": 811.2,
+      "receive": 1700.1,
+      "tts": 926.7,
+      "type": "done",
+      "total": 1697.8,
+      "ttft": 244.9,
+      "tps": 24.7,
+      "load": 4.1,
+      "firstAudio": 1686.8,
+      "samples100ms": []
+    },
+    {
+      "answer": "I can answer questions and follow up in Korean or English by voice or text. I can't check live information.",
+      "gpu": [],
+      "used": [],
+      "audio": 632876,
+      "text": "What can you do?",
+      "receive": 1715.1,
+      "tts": 1683.9,
+      "type": "done",
+      "total": 1712.2,
+      "policy": true,
+      "load": null,
+      "firstAudio": 1684.2,
+      "samples100ms": []
+    },
+    {
+      "answer": "I don't have access to live information, so I can't verify that right now.",
+      "gpu": [],
+      "used": [],
+      "audio": 399404,
+      "text": "What is the weather in Seoul right now?",
+      "receive": 1573.0,
+      "tts": 1543.5,
+      "type": "done",
+      "total": 1570.7,
+      "policy": true,
+      "load": null,
+      "firstAudio": 1543.7,
+      "samples100ms": []
+    }
+  ]
+}

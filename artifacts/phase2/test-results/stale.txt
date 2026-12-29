@@ -1,0 +1,1 @@
+Ignored stale delta, audio and done events during second turn. Exactly two decodes.

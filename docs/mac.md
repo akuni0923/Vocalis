@@ -1,6 +1,6 @@
 # Mac에서 Vocalis 시작하기
 
-Apple Silicon Mac을 우선 대상으로 한다. 실제 Mac에서 설치 및 마이크 검증은 아직 진행되지 않았다. NVIDIA 드라이버가 필요 없다.
+Apple Silicon Mac을 우선 대상으로 한다. 기존 모델이 설치된 Mac에서 합성 음성 및 Chrome 가상 마이크 시험을 수행했다. 새 Mac 설치와 실물 마이크는 미검증이다. [결과 보기](phase2/test-results.md) NVIDIA 드라이버가 필요 없다.
 
 1. Mac에서 GitHub에 같은 계정으로 로그인하고 Vocalis 저장소의 **Code → Download ZIP**을 선택한다. 압축을 풀고 터미널에 `cd `를 입력한 뒤 폴더를 드래그하고 Enter를 누른다.
 2. [Ollama](https://ollama.com/download/mac)를 설치하고 한 번 실행한다. [Node.js 24 및 npm](https://nodejs.org/en/download)과 [uv](https://docs.astral.sh/uv/getting-started/installation/)를 설치한다. Homebrew를 이미 사용한다면 `brew install uv node@24` 후 `export PATH="$(brew --prefix node@24)/bin:$PATH"`로 준비할 수 있다.

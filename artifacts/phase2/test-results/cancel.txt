@@ -1,0 +1,4 @@
+qwen3:4b-instruct
+cancel requested at first content
+cancelled acknowledged before done
+next turn OK, no stale audio

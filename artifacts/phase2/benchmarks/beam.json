@@ -1,0 +1,140 @@
+[
+  {
+    "name": "Whisper beam 비교",
+    "beam": 1,
+    "rows": [
+      {
+        "answer": "대한민국의 수도는 서울입니다.",
+        "audio": 233516,
+        "vad": 9.6,
+        "stt": 1641.1,
+        "text": "대한민국의 수도는 어디인가요?",
+        "llm": 445.2,
+        "tts": 764.4,
+        "type": "done",
+        "total": 2816.9,
+        "ttft": 74.5,
+        "tps": 29.8,
+        "load": 1.9,
+        "firstAudio": 2816.8,
+        "ref": "대한민국의 수도는 어디인가요?",
+        "expected": "서울",
+        "lang": "ko",
+        "rate": 0,
+        "match": true,
+        "peak": null,
+        "util": null
+      },
+      {
+        "answer": "대한민국의 수도는 서울입니다.",
+        "audio": 233516,
+        "vad": 8,
+        "stt": 1528.7,
+        "text": "대한민국의 수도는 어디인가요?",
+        "llm": 411.2,
+        "tts": 813.3,
+        "type": "done",
+        "total": 2714.8,
+        "ttft": 69.4,
+        "tps": 32.4,
+        "load": 1.7,
+        "firstAudio": 2714.7,
+        "ref": "대한민국의 수도는 어디인가요?",
+        "expected": "서울",
+        "lang": "ko",
+        "rate": 0,
+        "match": true,
+        "peak": null,
+        "util": null
+      }
+    ],
+    "runtime": {
+      "os": "macOS",
+      "device": "CPU",
+      "compute": "int8",
+      "stt": "small",
+      "llm": "qwen3:4b-instruct",
+      "tts": "Supertonic 3 · CPU",
+      "files": {
+        "small": true,
+        "turbo": false
+      },
+      "synthesis": true,
+      "tags": [
+        "qwen3:4b-instruct"
+      ],
+      "sttLoaded": true,
+      "ttsLoaded": true
+    },
+    "limit": 96
+  },
+  {
+    "name": "Whisper beam 비교",
+    "beam": 3,
+    "rows": [
+      {
+        "answer": "대한민국의 수도는 서울입니다.",
+        "audio": 233516,
+        "vad": 8.5,
+        "stt": 1607.5,
+        "text": "대한민국의 수도는 어디인가요?",
+        "llm": 429.3,
+        "tts": 1045.3,
+        "type": "done",
+        "total": 3020.6,
+        "ttft": 75.6,
+        "tps": 32.3,
+        "load": 2.2,
+        "firstAudio": 3020.5,
+        "ref": "대한민국의 수도는 어디인가요?",
+        "expected": "서울",
+        "lang": "ko",
+        "rate": 0,
+        "match": true,
+        "peak": null,
+        "util": null
+      },
+      {
+        "answer": "대한민국의 수도는 서울입니다.",
+        "audio": 233516,
+        "vad": 8.6,
+        "stt": 1594.9,
+        "text": "대한민국의 수도는 어디인가요?",
+        "llm": 382.2,
+        "tts": 772.5,
+        "type": "done",
+        "total": 2715.2,
+        "ttft": 70.8,
+        "tps": 36.5,
+        "load": 1.6,
+        "firstAudio": 2715.1,
+        "ref": "대한민국의 수도는 어디인가요?",
+        "expected": "서울",
+        "lang": "ko",
+        "rate": 0,
+        "match": true,
+        "peak": null,
+        "util": null
+      }
+    ],
+    "runtime": {
+      "os": "macOS",
+      "device": "CPU",
+      "compute": "int8",
+      "stt": "small",
+      "llm": "qwen3:4b-instruct",
+      "tts": "Supertonic 3 · CPU",
+      "files": {
+        "small": true,
+        "turbo": false
+      },
+      "synthesis": true,
+      "tags": [
+        "qwen3:4b-instruct"
+      ],
+      "sttLoaded": true,
+      "ttsLoaded": true
+    },
+    "limit": 96
+  }
+]

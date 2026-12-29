@@ -59,7 +59,7 @@ try:
         page.get_by_text("말하는 중", exact=True).wait_for(timeout=90000)
         page.get_by_text("듣고 있어요").wait_for(timeout=30000)
         print(page.locator(".log").inner_text())
-        page.screenshot(path="artifacts/screenshots/https-local.png", full_page=True)
+        page.screenshot(path="artifacts/phase2/screenshots/https-local.png", full_page=True)
         api.terminate()
         api.wait()
         page.get_by_text("서버 연결 끊김", exact=False).wait_for()
