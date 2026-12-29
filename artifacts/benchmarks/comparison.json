@@ -1,0 +1,42 @@
+[
+  {
+    "role": "user",
+    "content": " 대한민국의 수도는 어디인가요?"
+  },
+  {
+    "role": "assistant",
+    "content": "대한민국의 수도는 서울입니다."
+  },
+  {
+    "role": "user",
+    "content": " 그 도시의 유명한 강은 무엇인가요?"
+  },
+  {
+    "role": "assistant",
+    "content": "서울의 유명한 강은 한강입니다."
+  },
+  {
+    "role": "user",
+    "content": " What is the capital of France?"
+  },
+  {
+    "role": "assistant",
+    "content": "The capital of France is Paris."
+  },
+  {
+    "role": "user",
+    "content": " What river runs through that city?"
+  },
+  {
+    "role": "assistant",
+    "content": "The river that runs through Paris is the Seine."
+  },
+  {
+    "role": "user",
+    "content": " 1 더하기 2는 얼마인가요?"
+  },
+  {
+    "role": "assistant",
+    "content": "1 더하기 2는 3입니다."
+  }
+]
